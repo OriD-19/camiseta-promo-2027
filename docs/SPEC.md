@@ -144,6 +144,13 @@ Referencia: `reference/prototipo/Resultados.dc.html`.
 - **Desglose por carrera:** tabla con participación (votos / inscritos y %), fondo, logo y tipografía más votados, y la combinación #1 con su conteo. Si la tabla no cabe, scroll horizontal dentro de una caja.
 - **Comentarios / frases propuestas:** lista simple con la carrera de cada comentario y un buscador.
 - **Exportar:** botón "Descargar CSV (anónimo)" con las columnas `carrera,fondo,logo,tipografia,version`. El archivo completo, con nombres, se baja desde Google Sheets.
+- **Archivos para imprimir:** se elige una de las combinaciones del top 3 (según el filtro) y se baja el frente de cada carrera en vectores:
+  - SVG por carrera: arte a tamaño real (mm), fondo transparente y un grupo por tinta (`tinta-principal`, `acento`).
+  - PDF por carrera o con las 4: por cada carrera, una hoja de referencia (maqueta, colores hex, medidas y posición) y el arte a tamaño real.
+  - El texto va convertido a curvas con las TTF de `src/assets/fonts/` (lector propio en `src/ttf.ts`, sin dependencias). El SVG y el PDF también se escriben a mano (`src/vector.ts`).
+  - La escala sale del campo "Ancho de la camiseta" (de costado a costado; 50 cm por defecto), con las mismas proporciones de la vista previa.
+  - `LOGO_LAYOUT` (`src/artwork.ts`) replica las medidas de `styles/shirt.css`, y un test verifica que coincidan.
+  - Si el logo ganador es "Frase + siglas" y la frase sigue siendo la de ejemplo, se muestra un aviso y la hoja de referencia dice que no se imprima así.
 - **Actualizar:** botón "Actualizar" que vuelve a pedir los datos y muestra la hora de la última carga.
 - **Versiones viejas:** los votos con `version` distinta de `OPTIONS_VERSION` se excluyen de todo (conteos, top 3, desglose y CSV). Si hay alguno, se muestra un aviso con cuántos son.
 

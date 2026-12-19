@@ -49,3 +49,13 @@ export function $<T extends Element = HTMLElement>(sel: string, root: ParentNode
 export function setPressed(btn: HTMLElement, on: boolean): void {
   btn.setAttribute('aria-pressed', on ? 'true' : 'false');
 }
+
+/** Descarga un Blob con un nombre de archivo (también en iOS/Android). */
+export function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = h('a', { href: url, download: filename });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

@@ -13,6 +13,12 @@ src/
   config.ts                ÚNICA fuente de verdad de opciones, colores y posición del logo
   colors.ts                luminancia, contraste, mezcla y shirtColors() (puro, con tests)
   shirt.ts                 renderShirt(): SVG + capa de logo
+  shirt-geometry.ts        rutas y medidas de la silueta (compartidas con la exportación)
+  ttf.ts                   lector TrueType mínimo: glifos a curvas + kerning (puro, con tests)
+  artwork.ts               frente en vectores; LOGO_LAYOUT replica shirt.css (puro, con tests)
+  vector.ts                SVG y PDF para imprenta, escritos a mano (puro, con tests)
+  print.ts                 carga las TTF bajo demanda y arma los archivos (import() desde results.ts)
+  font-files.ts            TTF de cada tipografía (src/assets/fonts/, OFL)
   api.ts                   cliente del Apps Script (status, vote, results)
   auth.ts                  lectura del ID token de Google (puro, con tests)
   gis.ts                   carga de Google Identity Services
@@ -49,6 +55,7 @@ reference/prototipo/       prototipo de diseño (.dc.html); solo es referencia, 
   - Áreas táctiles ≥ 44 px.
 - **Mobile first.**
 - **Colores de la camiseta:** siempre vía `shirtColors()`; no hardcodear colores en los componentes.
+- **Si cambia el CSS de un logo** (`styles/shirt.css`), actualizar `LOGO_LAYOUT` en `src/artwork.ts`; el test de `tests/artwork.test.ts` falla si no coinciden. Si se agrega una tipografía, sumar su TTF estático en `src/assets/fonts/` y en `src/font-files.ts`.
 - **Lógica pura** (colores, validación, agregación) separada del DOM y cubierta por tests.
 - **Seguridad:** no tocar `apps-script/Code.gs` salvo que la tarea lo pida. Si cambia el contrato, actualizar `docs/SPEC.md` §7 en el mismo cambio.
 

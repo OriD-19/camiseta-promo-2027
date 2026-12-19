@@ -1,6 +1,7 @@
 import { FRASE, LOGO_POSITION, type Career, type Font, type FondoId, type LogoId } from './config';
 import { shirtColors } from './colors';
 import { h, svg } from './dom';
+import { BODY_D, NECK_BACK_D, NECK_FRONT_D, SEAM_L_D, SEAM_R_D } from './shirt-geometry';
 import './styles/shirt.css';
 
 export type Side = 'front' | 'back';
@@ -13,14 +14,6 @@ export interface ShirtProps {
   side: Side;
   frase?: string;
 }
-
-// Rutas copiadas tal cual de reference/prototipo/Shirt.dc.html.
-const BODY_D =
-  'M140 26 C162 44 238 44 260 26 L350 58 C360 62 366 70 365 80 L352 142 C350 150 342 154 334 152 L304 144 L306 352 C306 362 298 370 288 370 L112 370 C102 370 94 362 94 352 L96 144 L66 152 C58 154 50 150 48 142 L35 80 C34 70 40 62 50 58 Z';
-const NECK_FRONT_D = 'M140 26 C162 60 238 60 260 26';
-const NECK_BACK_D = 'M140 26 C162 38 238 38 260 26';
-const SEAM_L_D = 'M96 144 C98 116 104 90 116 62';
-const SEAM_R_D = 'M304 144 C302 116 296 90 284 62';
 
 /** Expone LOGO_POSITION como variables CSS globales (--logo-left, --logo-top, --logo-width). */
 export function applyLogoPosition(root: HTMLElement = document.documentElement): void {

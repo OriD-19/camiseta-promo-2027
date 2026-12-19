@@ -2,7 +2,7 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/results.css';
 
-import { CAREERS, findCareer, findFont, type CareerId } from './config';
+import { CAREERS, FRASE, findCareer, findFont, type CareerId } from './config';
 import { api, type Comentario, type ResultsData } from './api';
 import {
   baseFor,
@@ -19,19 +19,24 @@ import {
   topCombos,
   winner,
   type Cleaned,
+  type Combo,
   type Filter,
   type VarKey,
 } from './aggregate';
 import { decodeIdToken, isTokenExpired } from './auth';
-import { $, h, setPressed } from './dom';
+import { $, downloadBlob, h, setPressed } from './dom';
 import { gisSignOut, loadGis } from './gis';
 import { renderShirt } from './shirt';
 import { readJSON, remove, writeJSON } from './storage';
+import { isProvisionalFrase } from './artwork';
+import { DEFAULT_SHIRT_WIDTH_CM, MAX_SHIRT_WIDTH_CM, MIN_SHIRT_WIDTH_CM, type PrintOptions } from './vector';
+import type { Design, PrintFile } from './print';
 
 // ID token de Google en sessionStorage (nunca en la URL). Dura una hora y se borra al cerrar la pestaña.
 const TOKEN_STORE = 'camiseta-promo-2027:id-token';
 const CLIENT_ID = (import.meta.env?.VITE_GOOGLE_CLIENT_ID ?? '').trim();
 const MOCK_TOKEN = 'mock';
+const WIDTH_STORE = 'camiseta-promo-2027:ancho-camiseta';
 
 remove('camiseta-promo-2027:clave', 'session'); // clave compartida de la versión anterior
 
@@ -48,6 +53,10 @@ interface State {
   search: string;
   loadedAt: Date | null;
   loading: boolean;
+  /** Combinación elegida para exportar (índice en el top 3) y si hay un archivo generándose. */
+  printRank: number;
+  printTop: Combo[];
+  printBusy: boolean;
 }
 
 const state: State = {
@@ -59,6 +68,9 @@ const state: State = {
   search: '',
   loadedAt: null,
   loading: false,
+  printRank: 0,
+  printTop: [],
+  printBusy: false,
 };
 
 const el = {
@@ -87,6 +99,14 @@ const el = {
   search: $<HTMLInputElement>('#f-search'),
   comments: $('#comments'),
   commentsCount: $('#comments-count'),
+  printCombos: $('#print-combos'),
+  printComboDesc: $('#print-combo-desc'),
+  printWidth: $<HTMLInputElement>('#f-shirt-width'),
+  printWidthError: $('#f-shirt-width-error'),
+  printFrase: $('#print-frase'),
+  printGrid: $('#print-grid'),
+  printAll: $<HTMLButtonElement>('#print-all'),
+  printStatus: $('#print-status'),
 };
 
 const RESULTS_ERRORS: Record<string, string> = {
@@ -270,12 +290,7 @@ el.csv.addEventListener('click', () => {
   if (!state.clean) return;
   // BOM para que Excel abra el UTF-8 correctamente.
   const blob = new Blob(['﻿' + toCSV(state.clean.votes)], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = h('a', { href: url, download: `camiseta-promo-2027-votos-anonimo-${stamp()}.csv` });
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadBlob(blob, `camiseta-promo-2027-votos-anonimo-${stamp()}.csv`);
 });
 
 el.search.addEventListener('input', () => {
@@ -457,7 +472,154 @@ function render(): void {
     }),
   );
 
+  renderPrint(top);
   renderComments();
+}
+
+/* ------------------------------------------------------------------ */
+/* Archivos para imprimir                                              */
+/* ------------------------------------------------------------------ */
+
+const savedWidth = readJSON<string>(WIDTH_STORE);
+el.printWidth.value = savedWidth ?? String(DEFAULT_SHIRT_WIDTH_CM);
+
+/** Ancho válido en cm, o null. Acepta coma decimal. */
+function shirtWidth(): number | null {
+  const n = Number(el.printWidth.value.trim().replace(',', '.'));
+  return Number.isFinite(n) && n >= MIN_SHIRT_WIDTH_CM && n <= MAX_SHIRT_WIDTH_CM ? n : null;
+}
+
+function showWidthError(on: boolean): void {
+  el.printWidth.setAttribute('aria-invalid', on ? 'true' : 'false');
+  el.printWidthError.textContent = on ? `Escribí un ancho entre ${MIN_SHIRT_WIDTH_CM} y ${MAX_SHIRT_WIDTH_CM} cm.` : '';
+  el.printWidthError.hidden = !on;
+}
+
+el.printWidth.addEventListener('input', () => {
+  const ok = shirtWidth() !== null;
+  if (ok) {
+    showWidthError(false);
+    writeJSON(WIDTH_STORE, el.printWidth.value.trim());
+  }
+});
+el.printWidth.addEventListener('blur', () => showWidthError(shirtWidth() === null));
+
+let printButtons: HTMLButtonElement[] = [];
+
+function setPrintBusy(on: boolean, msg = ''): void {
+  state.printBusy = on;
+  const disabled = on || !state.printTop[state.printRank];
+  for (const b of [...printButtons, el.printAll]) b.disabled = disabled;
+  el.printStatus.classList.remove('print__status--error');
+  el.printStatus.replaceChildren(...(on ? [h('span', { class: 'spinner', 'aria-hidden': 'true' }), msg] : [msg]));
+}
+
+async function runPrint(what: string, make: (p: typeof import('./print'), d: Design, o: PrintOptions) => Promise<PrintFile>): Promise<void> {
+  if (state.printBusy) return;
+  const width = shirtWidth();
+  if (width === null) {
+    showWidthError(true);
+    el.printWidth.focus();
+    return;
+  }
+  const combo = state.printTop[state.printRank];
+  if (!combo) return;
+  setPrintBusy(true, `Generando ${what}…`);
+  try {
+    const mod = await import('./print');
+    const file = await make(mod, combo, { shirtWidthCm: width });
+    downloadBlob(file.blob, file.filename);
+    setPrintBusy(false, `Listo: ${file.filename}`);
+  } catch {
+    setPrintBusy(false, 'No pudimos generar el archivo. Revisá tu conexión e intentá de nuevo.');
+    el.printStatus.classList.add('print__status--error');
+  }
+}
+
+el.printAll.addEventListener('click', () =>
+  void runPrint('el PDF con las 4 carreras', (p, d, o) => p.pdfFile(CAREERS.map((c) => c.id), d, o)),
+);
+
+function renderPrint(top: Combo[]): void {
+  state.printTop = top;
+  if (state.printRank >= top.length) state.printRank = 0;
+  const combo = top[state.printRank];
+
+  el.printCombos.replaceChildren(
+    ...top.map((c, i) => {
+      const b = h(
+        'button',
+        {
+          type: 'button',
+          class: 'seg__btn',
+          'aria-label': `Combinación #${i + 1}: ${comboLabel(c)}`,
+          onclick: () => {
+            state.printRank = i;
+            renderPrint(state.printTop);
+          },
+        },
+        `#${i + 1}`,
+      );
+      setPressed(b, i === state.printRank);
+      return b;
+    }),
+  );
+  el.printCombos.hidden = !top.length;
+
+  if (!combo) {
+    el.printComboDesc.textContent = 'Todavía no hay votos: cuando haya, vas a poder descargar el diseño ganador.';
+    el.printFrase.hidden = true;
+    el.printGrid.replaceChildren();
+    printButtons = [];
+    el.printAll.disabled = true;
+    return;
+  }
+
+  el.printComboDesc.textContent = `${comboLabel(combo)} · ${combo.count} ${combo.count === 1 ? 'voto' : 'votos'}`;
+  const pending = combo.logo === 'frase' && isProvisionalFrase(FRASE);
+  el.printFrase.hidden = !pending;
+  el.printFrase.textContent = pending
+    ? `La frase de este logo todavía es provisional (${FRASE}). Definila en src/config.ts antes de mandar los archivos al proveedor.`
+    : '';
+
+  printButtons = [];
+  const font = findFont(combo.tipografia)!;
+  el.printGrid.replaceChildren(
+    ...CAREERS.map((c) => {
+      const shirt = h('div');
+      renderShirt(shirt, { career: c, fondo: combo.fondo, logo: combo.logo, font, side: 'front' });
+      const svgBtn = h(
+        'button',
+        {
+          type: 'button',
+          class: 'btn btn--ghost',
+          'aria-label': `Descargar SVG de ${c.id}`,
+          onclick: () => void runPrint(`el SVG de ${c.id}`, (p, d, o) => p.svgFile(c.id, d, o)),
+        },
+        'SVG',
+      );
+      const pdfBtn = h(
+        'button',
+        {
+          type: 'button',
+          class: 'btn btn--ghost',
+          'aria-label': `Descargar PDF de ${c.id}`,
+          onclick: () => void runPrint(`el PDF de ${c.id}`, (p, d, o) => p.pdfFile([c.id], d, o)),
+        },
+        'PDF',
+      );
+      printButtons.push(svgBtn, pdfBtn);
+      return h(
+        'li',
+        { class: 'print-card' },
+        shirt,
+        h('p', { class: 'print-card__name' }, dot(c.color), c.id),
+        h('div', { class: 'print-card__actions' }, svgBtn, pdfBtn),
+      );
+    }),
+  );
+  // Conserva el estado (ocupado o no) y el último mensaje al volver a dibujar.
+  for (const b of [...printButtons, el.printAll]) b.disabled = state.printBusy;
 }
 
 function normalize(s: string): string {

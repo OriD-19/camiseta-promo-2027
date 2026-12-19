@@ -208,6 +208,42 @@
 .combo__dl dt { color: var(--c-label); }
 .combo__dl dd { margin: 0; font-weight: 600; }
 
+/* ---------- Archivos para imprimir ---------- */
+.print__controls { display: grid; gap: 16px; }
+@media (min-width: 720px) { .print__controls { grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); align-items: start; } }
+.print__combos { border: 1px solid var(--c-border); align-self: flex-start; width: 100%; max-width: 360px; }
+.print__combos .seg__btn { min-width: var(--tap); }
+.print__width .input { max-width: 160px; }
+.print__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (min-width: 860px) { .print__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; } }
+.print-card {
+  background: var(--c-page);
+  border-radius: var(--r-card);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+@media (min-width: 600px) { .print-card { padding: 14px; gap: 10px; } }
+.print-card__name { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; }
+.print-card__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.print-card__actions .btn--ghost { padding: 0 8px; color: var(--c-text); border-color: var(--c-border-strong); background: var(--c-surface); }
+.print__all { display: flex; flex-direction: column; gap: 8px; }
+@media (min-width: 600px) { .print__all { flex-direction: row; align-items: center; gap: 16px; } }
+.print__all .btn { width: 100%; }
+@media (min-width: 600px) { .print__all .btn { width: auto; } }
+.print__status { display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.print__status:empty { display: none; }
+.print__status--error { color: var(--c-error); font-weight: 600; }
+
 /* ---------- Barras por variable ---------- */
 .vars {
   display: grid;

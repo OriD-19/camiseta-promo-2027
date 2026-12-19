@@ -82,6 +82,46 @@
           <div class="top3" id="top3" role="region" aria-label="Combinaciones más votadas" tabindex="0"></div>
         </section>
 
+        <section class="panel" aria-labelledby="print-title">
+          <div class="panel__head">
+            <h2 class="h2" id="print-title">Archivos para imprimir</h2>
+            <p class="muted small-2">
+              El frente en vectores para el proveedor, uno por carrera. El texto va convertido a curvas, así que no necesita
+              instalar las fuentes.
+            </p>
+          </div>
+          <div class="print__controls">
+            <div class="field">
+              <span class="field__label" id="print-combo-label">Combinación</span>
+              <div class="seg print__combos" role="group" aria-labelledby="print-combo-label" id="print-combos"></div>
+              <p class="field__hint" id="print-combo-desc"></p>
+            </div>
+            <div class="field print__width">
+              <label class="field__label" for="f-shirt-width">Ancho de la camiseta (cm)</label>
+              <input
+                class="input"
+                id="f-shirt-width"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                value="50"
+                aria-describedby="f-shirt-width-hint f-shirt-width-error"
+              />
+              <p class="field__hint" id="f-shirt-width-hint">
+                De costado a costado, a la altura del pecho (talla M ≈ 50 cm). El logo conserva la proporción de la vista
+                previa.
+              </p>
+              <p class="field__error" id="f-shirt-width-error" hidden></p>
+            </div>
+          </div>
+          <p class="notice notice--warn" id="print-frase" role="status" hidden></p>
+          <ul class="print__grid" id="print-grid"></ul>
+          <div class="print__all">
+            <button class="btn" id="print-all" type="button">Descargar PDF con las 4 carreras</button>
+            <p class="small muted print__status" id="print-status" role="status" aria-live="polite"></p>
+          </div>
+        </section>
+
         <section class="vars" aria-label="Resultados por variable" id="vars"></section>
 
         <section class="panel" aria-labelledby="careers-title">
